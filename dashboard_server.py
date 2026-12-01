@@ -548,10 +548,29 @@ FALLBACK_INDEX_HTML = """<!DOCTYPE html>
 # ═══════════════════════════════════════════════════════════════════
 #  DRIFT HTML PAGE HANDLERS
 # ═══════════════════════════════════════════════════════════════════
+def _find_drift_file(filename: str):
+    """Case-insensitive lookup (Render/Linux is case-sensitive)."""
+    base = os.path.dirname(os.path.abspath(__file__))
+    folder = None
+    for d in [DRIFT_DIR] + [os.path.join(base, n) for n in os.listdir(base)]:
+        if os.path.isdir(d) and os.path.basename(d).lower() == "drift":
+            folder = d
+            break
+    if not folder:
+        return None
+    for n in os.listdir(folder):
+        if n.lower() == filename.lower():
+            return os.path.join(folder, n)
+    return None
+
+
 async def serve_drift_file(filename: str):
     """Helper — DRIFT folder se koi bhi HTML file serve karo"""
-    file_path = os.path.join(DRIFT_DIR, filename)
-    if not os.path.isfile(file_path):
+    file_path = _find_drift_file(filename)
+    if not file_path:
+        print(f"[DRIFT] NOT FOUND: {filename} | DRIFT_DIR={DRIFT_DIR} | "
+              f"exists={os.path.isdir(DRIFT_DIR)} | "
+              f"base_files={os.listdir(os.path.dirname(os.path.abspath(__file__)))}")
         return web.Response(status=404, text=f"DRIFT/{filename} not found")
     return web.FileResponse(file_path)
 
